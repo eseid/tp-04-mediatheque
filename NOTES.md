@@ -1,0 +1,18 @@
+# MED-401
+
+## Lancement Allure
+
+- Lancement des tests initials sans erreurs, allure montrant 100 % des tests réussis.
+
+- Après avoir lancer 5 fois les tests d'affilé le test 'dix_jours_de_retard_sur_un_livre_coutent_1_40' à échouer.
+
+Après vérification le test prenait aléatoirement un adhérent enfant, étudiant et adulte pour les penalités mais selon les règles métier : 
+***
+      if (emprunt.adherent().categorie() == Categorie.ENFANT) {
+            return AUCUNE_PENALITE;
+        }
+***
+Un enfant n'a aucune pénalité, j'ai donc ajouter un @EnumSource(value = Categorie.class, names = {"ETUDIANT", "ADULTE"}) avec le parametre @ParameterizedTest pour exclure la valeur enfant de l'énum.
+Suppression egalement du <rerunFailingTestsCount>2</rerunFailingTestsCount> pour éviter que le problème revienne.
+
+Les tests se lance sans erreur plusieurs fois d'affilé desormais.

@@ -8,7 +8,11 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 
+@Epic("Pénalités")
+@Feature("Grille tarifaire")
 class GrilleTarifaireTest {
 
     @Test
