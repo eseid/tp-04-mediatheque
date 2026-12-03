@@ -26,6 +26,12 @@ jobs:
       - name: Tests unitaires
         shell: bash
         run: ./mvnw -B test
+      - name: Résultats Allure
+        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results-ubuntu-latest
+          path: target/allure-results/
 
   mutation:
     needs: tests-unitaires
@@ -161,8 +167,15 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Installer JMeter ${{ env.JMETER_VERSION }}
+        timeout-minutes: 15
         run: |
-          curl -fsSL https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-${JMETER_VERSION}.tgz | tar xz
+          archive="apache-jmeter-${JMETER_VERSION}.tgz"
+          curl --fail --location --show-error --retry 8 --retry-delay 10 --retry-all-errors \
+            --connect-timeout 60 --max-time 900 \
+            "https://dlcdn.apache.org/jmeter/binaries/${archive}" \
+            --output "${archive}"
+          gzip -t "${archive}"
+          tar xzf "${archive}"
           echo "$PWD/apache-jmeter-${JMETER_VERSION}/bin" >> "$GITHUB_PATH"
       - name: Construire le jar
         run: ./mvnw -B package -DskipTests
@@ -222,4 +235,131 @@ jobs:
           # Sans ça, l'action ouvre une issue dans le dépôt à chaque scan
           allow_issue_writing: false
           # Le rapport (HTML, Markdown, JSON) est publié comme artefact « rapport-zap »
-          artifact_name: rapport-zap
+          artifact_name: rapport-zap-scan
+      - name: Rapports ZAP complets
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapport-zap-manuel
+          path: |
+            report_html.html
+            report_md.md
+            report_json.json
+          if-no-files-found: warn
+      - name: Logs ZAP et API
+        if: ${{ failure() }}
+        run: |
+          cat api.log || true
+          cat report_md.md || true
+
+  rapport-allure:
+    needs: tests-unitaires
+    # Même si des tests ont échoué, et seulement pour un push sur main
+    if: ${{ always() && github.event_name == 'push' || github.event_name == 'pull_request' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    env:
+      ALLURE_VERSION: 2.46.2
+    steps:
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Récupérer les résultats des tests
+        uses: actions/download-artifact@v8
+        with:
+          pattern: allure-results-*
+          path: allure-results
+          merge-multiple: true
+      - name: Configurer GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v6
+      - name: Installer Allure ${{ env.ALLURE_VERSION }}
+        run: |
+          curl -fsSL -o allure.zip https://github.com/allure-framework/allure2/releases/download/${ALLURE_VERSION}/allure-${ALLURE_VERSION}.zip
+          unzip -q allure.zip
+          echo "$PWD/allure-${ALLURE_VERSION}/bin" >> "$GITHUB_PATH"
+      - name: Générer le rapport
+        run: allure-${ALLURE_VERSION}/bin/allure generate allure-results --clean -o allure-report
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: allure-report
+      - name: Publier sur GitHub Pages
+        id: deploiement
+        uses: actions/deploy-pages@v5
+
+  matrice-tracabilite:
+    needs: tests-unitaires
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Récupérer les résultats Allure
+        uses: actions/download-artifact@v8
+        with:
+          name: allure-results-ubuntu-latest
+          path: allure-results
+      - name: Matrice de traçabilité R1-R9
+        shell: bash
+        run: |
+          set -eu
+
+          tracabilite="$GITHUB_WORKSPACE/TRACABILITE.md"
+          details="$GITHUB_WORKSPACE/tracabilite-details.tsv"
+          : > "$details"
+
+          shopt -s nullglob
+          for fichier in "$GITHUB_WORKSPACE/allure-results"/*-result.json; do
+            status=$(jq -r '.status // "unknown"' "$fichier")
+            jq -r '[.labels[]? | select(.name == "story") | .value] | .[]' "$fichier" \
+              | grep -oE 'R[1-9]' | sort -u \
+              | while IFS= read -r story; do
+                  printf '%s\t%s\n' "$story" "$status" >> "$details"
+                done
+          done
+
+          {
+            echo '# Matrice de traçabilité — Réservations'
+            echo
+            echo '| Règle | Nombre de tests | Résultat |'
+            echo '|---|---:|---|'
+          } > "$tracabilite"
+
+          found_rules=0
+          for rule_number in $(seq 1 9); do
+            rule="R${rule_number}"
+            if grep -qE "(^|[^A-Za-z0-9])${rule}[.]([^0-9]|$)" docs/SPEC_RESERVATION.md; then
+              found_rules=$((found_rules + 1))
+              count=$(awk -F '\t' -v rule="$rule" '$1 == rule { n++ } END { print n+0 }' "$details")
+              failures=$(awk -F '\t' -v rule="$rule" '$1 == rule && $2 != "passed" { n++ } END { print n+0 }' "$details")
+              if [ "$count" -eq 0 ]; then
+                echo "| $rule | 0 | ❌ Aucun test |" >> "$tracabilite"
+              elif [ "$failures" -eq 0 ]; then
+                echo "| $rule | $count | ✅ Tous les tests passent |" >> "$tracabilite"
+              else
+                echo "| $rule | $count | ❌ $failures test(s) en échec |" >> "$tracabilite"
+              fi
+            fi
+          done
+
+          if [ "$found_rules" -eq 0 ]; then
+            echo "Erreur : aucune exigence R1-R9 trouvée dans docs/SPEC_RESERVATION.md" >&2
+            echo "Ajoutez des entrées au format R1., R2., ..., R9." >&2
+            exit 1
+          fi
+
+          if [ ! -s "$tracabilite" ]; then
+            echo "Erreur : matrice non créée dans $tracabilite" >&2
+            exit 1
+          fi
+          cat "$tracabilite" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publier la matrice de traçabilité
+        uses: actions/upload-artifact@v7
+        with:
+          name: matrice-tracabilite
+          path: TRACABILITE.md

@@ -1,0 +1,13 @@
+global:
+  # Toutes les combien de secondes Prometheus vient lire les métriques
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  # Le nom de ce que l'on surveille : c'est le nom de la cible dans Prometheus
+  - job_name: mediatheque-api
+    # Le chemin des métriques sur l'API
+    metrics_path: /metrics
+    static_configs:
+      # L'adresse de l'API, sans http:// : machine:port
+      - targets: ['localhost:8080']

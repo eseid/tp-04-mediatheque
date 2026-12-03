@@ -13,3 +13,6 @@ jmeter.log
 # lance les tests depuis l'IDE, qui ignore la configuration de surefire.
 allure-report/
 allure-results/
+
+# Données locales de l'application
+/data/
