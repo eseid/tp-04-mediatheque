@@ -13,7 +13,11 @@ import java.time.ZoneId;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 
+@Epic("Emprunts")
+@Feature("Gestion des emprunts")
 class ServiceEmpruntTest {
 
     private final EmpruntRepository repository = new EmpruntRepositoryEnMemoire();

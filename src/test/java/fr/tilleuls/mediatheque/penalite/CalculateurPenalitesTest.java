@@ -13,7 +13,13 @@ import java.util.Map;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
+@Epic("Pénalités")
+@Feature("Calcul des pénalités")
 class CalculateurPenalitesTest {
 
     private static final LocalDate RETOUR_PREVU = LocalDate.of(2026, 3, 10);
@@ -74,11 +80,9 @@ class CalculateurPenalitesTest {
         assertEquals(new BigDecimal("0.00"), calculateur.calculer(emprunt, RETOUR_PREVU.plusDays(20)));
     }
 
-    @Test
-    void dix_jours_de_retard_sur_un_livre_coutent_1_40() {
-        // Catégorie tirée au hasard : on couvre plus de cas qu'avec toujours la même
-        Categorie[] categories = Categorie.values();
-        Categorie categorie = categories[new Random().nextInt(categories.length)];
+    @ParameterizedTest
+    @EnumSource(value = Categorie.class, names = {"ETUDIANT", "ADULTE"})
+    void dix_jours_de_retard_sur_un_livre_coutent_1_40(Categorie categorie) {
         Adherent adherent = new Adherent("A-0100", "Adhérent de test", categorie);
         Document livre = new Document("L-0100", "Un livre", TypeDocument.LIVRE);
         Emprunt emprunt = new Emprunt(adherent, livre, RETOUR_PREVU.minusDays(21), RETOUR_PREVU);

@@ -21,7 +21,12 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 
+@Epic("Réservations")
 class ServiceReservationTest {
 
     private static final ZoneId PARIS = ZoneId.of("Europe/Paris");
@@ -48,7 +53,8 @@ class ServiceReservationTest {
         emprunter(dupont, miserables);
     }
 
-    // R1
+    @Story("R1")
+    @Severity(SeverityLevel.CRITICAL)
     @Test
     void un_document_emprunte_peut_etre_reserve_et_la_reservation_est_en_attente() {
         Reservation reservation = serviceLe(MARDI_10_NOVEMBRE).reserver(petit, miserables);
@@ -58,7 +64,8 @@ class ServiceReservationTest {
         assertEquals(List.of(reservation), reservations.duDocument("L-0001"));
     }
 
-    // R1
+    @Story("R1")
+    @Severity(SeverityLevel.CRITICAL)
     @Test
     void un_document_disponible_en_rayon_ne_peut_pas_etre_reserve() {
         Document enRayon = livre("L-0099", "Le Comte de Monte-Cristo");
@@ -68,14 +75,16 @@ class ServiceReservationTest {
         assertTrue(reservations.toutes().isEmpty());
     }
 
-    // Zone floue n°1, décision du PO : refusé.
+    @Story("R1")
+    @Severity(SeverityLevel.CRITICAL)
     @Test
     void on_ne_peut_pas_reserver_un_document_qu_on_a_soi_meme_emprunte() {
         assertThrows(ReservationRefuseeException.class,
                 () -> serviceLe(MARDI_10_NOVEMBRE).reserver(dupont, miserables));
     }
 
-    // R2
+    @Story("R2")
+    @Severity(SeverityLevel.NORMAL)
     @Test
     void on_ne_peut_pas_reserver_deux_fois_le_meme_document() {
         ServiceReservation service = serviceLe(MARDI_10_NOVEMBRE);
@@ -84,7 +93,8 @@ class ServiceReservationTest {
         assertThrows(ReservationRefuseeException.class, () -> service.reserver(petit, miserables));
     }
 
-    // R2 + zone floue n°2 : une réservation expirée n'est plus « en cours ».
+    @Story("R2")
+    @Severity(SeverityLevel.NORMAL)
     @Test
     void on_peut_reserver_a_nouveau_apres_une_reservation_expiree() {
         serviceLe(MARDI_10_NOVEMBRE).reserver(petit, miserables);
@@ -97,7 +107,8 @@ class ServiceReservationTest {
         assertEquals(StatutReservation.EN_ATTENTE, nouvelle.statut());
     }
 
-    // R3
+    @Story("R3")
+    @Severity(SeverityLevel.NORMAL)
     @Test
     void un_adulte_peut_avoir_trois_reservations_en_cours_mais_pas_quatre() {
         ServiceReservation service = serviceLe(MARDI_10_NOVEMBRE);
@@ -109,7 +120,8 @@ class ServiceReservationTest {
         assertThrows(ReservationRefuseeException.class, () -> service.reserver(petit, quatrieme));
     }
 
-    // R3
+    @Story("R3")
+    @Severity(SeverityLevel.NORMAL)
     @Test
     void un_enfant_ne_peut_avoir_qu_une_reservation_en_cours() {
         ServiceReservation service = serviceLe(MARDI_10_NOVEMBRE);
@@ -119,7 +131,8 @@ class ServiceReservationTest {
         assertThrows(ReservationRefuseeException.class, () -> service.reserver(lea, deuxieme));
     }
 
-    // Zone floue n°2, décision du PO : une réservation disponible compte dans le quota.
+    @Story("R3")
+    @Severity(SeverityLevel.NORMAL)
     @Test
     void une_reservation_disponible_compte_dans_le_quota() {
         serviceLe(MARDI_10_NOVEMBRE).reserver(petit, miserables);
@@ -132,7 +145,9 @@ class ServiceReservationTest {
                 () -> serviceLe(JEUDI_19_NOVEMBRE).reserver(petit, quatrieme));
     }
 
-    // R4 + R5
+    @Story("R4")
+    @Story("R5")
+    @Severity(SeverityLevel.CRITICAL)
     @Test
     void au_retour_la_plus_ancienne_reservation_devient_disponible() {
         Reservation dePetit = serviceLe(MARDI_10_NOVEMBRE).reserver(petit, miserables);
@@ -145,7 +160,8 @@ class ServiceReservationTest {
         assertEquals(StatutReservation.EN_ATTENTE, deLeroy.statut());
     }
 
-    // R6
+    @Story("R6")
+    @Severity(SeverityLevel.CRITICAL)
     @Test
     void la_date_limite_de_retrait_est_le_jour_du_retour_plus_trois_jours() {
         serviceLe(MARDI_10_NOVEMBRE).reserver(petit, miserables);
@@ -155,7 +171,8 @@ class ServiceReservationTest {
         assertEquals(LocalDate.of(2026, 11, 20), reservation.dateLimiteRetrait());
     }
 
-    // R6
+    @Story("R6")
+    @Severity(SeverityLevel.CRITICAL)
     @Test
     void une_date_limite_qui_tombe_un_dimanche_est_reportee_au_mardi() {
         serviceLe(MARDI_10_NOVEMBRE).reserver(petit, miserables);
@@ -165,7 +182,8 @@ class ServiceReservationTest {
         assertEquals(MARDI_24_NOVEMBRE, reservation.dateLimiteRetrait());
     }
 
-    // R7 : la réservation d'un autre document ne doit pas être servie par erreur.
+    @Story("R7")
+    @Severity(SeverityLevel.NORMAL)
     @Test
     void un_document_rendu_sans_reservation_ne_change_rien() {
         Reservation autreDocument = serviceLe(MARDI_10_NOVEMBRE).reserver(petit, documentEmprunteParDupont("L-0002"));
@@ -174,7 +192,8 @@ class ServiceReservationTest {
         assertEquals(StatutReservation.EN_ATTENTE, autreDocument.statut());
     }
 
-    // R8
+    @Story("R8")
+    @Severity(SeverityLevel.NORMAL)
     @Test
     void une_reservation_reste_valable_le_jour_de_sa_date_limite() {
         Reservation reservation = serviceLe(MARDI_10_NOVEMBRE).reserver(petit, miserables);
@@ -186,7 +205,8 @@ class ServiceReservationTest {
         assertEquals(StatutReservation.DISPONIBLE, reservation.statut());
     }
 
-    // R8
+    @Story("R8")
+    @Severity(SeverityLevel.NORMAL)
     @Test
     void une_reservation_non_retiree_expire_le_lendemain_de_sa_date_limite() {
         Reservation reservation = serviceLe(MARDI_10_NOVEMBRE).reserver(petit, miserables);
@@ -198,7 +218,8 @@ class ServiceReservationTest {
         assertEquals(StatutReservation.EXPIREE, reservation.statut());
     }
 
-    // R9 : l'exemple complet de la spec.
+    @Story("R9")
+    @Severity(SeverityLevel.CRITICAL)
     @Test
     void exemple_de_la_spec_la_reservation_suivante_prend_le_relais() {
         Reservation dePetit = serviceLe(MARDI_10_NOVEMBRE).reserver(petit, miserables);

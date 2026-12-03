@@ -12,7 +12,11 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 
+@Epic("Catalogue")
+@Feature("Catalogue des documents")
 class CatalogueTest {
 
     private final Catalogue catalogue = new Catalogue();
