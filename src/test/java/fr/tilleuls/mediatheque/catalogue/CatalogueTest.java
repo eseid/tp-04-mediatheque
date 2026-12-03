@@ -2,6 +2,7 @@ package fr.tilleuls.mediatheque.catalogue;
 
 import fr.tilleuls.mediatheque.model.Document;
 import fr.tilleuls.mediatheque.model.TypeDocument;
+import io.qameta.allure.Epic;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -13,6 +14,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+@Epic("Catalogue")
 class CatalogueTest {
 
     private final Catalogue catalogue = new Catalogue();

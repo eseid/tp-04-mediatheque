@@ -1,6 +1,8 @@
 package fr.tilleuls.mediatheque.penalite;
 
 import fr.tilleuls.mediatheque.model.TypeDocument;
+import io.qameta.allure.Epic;
+
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -9,6 +11,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+@Epic("Pénalités")
 class GrilleTarifaireTest {
 
     @Test
